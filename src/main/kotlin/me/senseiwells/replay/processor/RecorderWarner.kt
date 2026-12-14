@@ -1,7 +1,7 @@
 package me.senseiwells.replay.processor
 
 import me.senseiwells.replay.ServerReplay
-import net.casual.arcade.commands.success
+import net.casual.arcade.commands.utils.success
 import net.casual.arcade.replay.io.ReplayFormat
 import net.casual.arcade.utils.EnumUtils
 import net.minecraft.commands.CommandSourceStack

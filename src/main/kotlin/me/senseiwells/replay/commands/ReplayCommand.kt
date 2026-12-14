@@ -1,9 +1,6 @@
 package me.senseiwells.replay.commands
 
 import com.mojang.brigadier.Command
-import com.mojang.brigadier.arguments.BoolArgumentType
-import com.mojang.brigadier.arguments.IntegerArgumentType
-import com.mojang.brigadier.arguments.StringArgumentType
 import com.mojang.brigadier.builder.ArgumentBuilder
 import com.mojang.brigadier.builder.LiteralArgumentBuilder
 import com.mojang.brigadier.context.CommandContext
@@ -13,7 +10,8 @@ import com.mojang.brigadier.suggestion.SuggestionsBuilder
 import me.senseiwells.replay.ServerReplay
 import me.senseiwells.replay.http.ReplayDownloaderInterceptor
 import me.senseiwells.replay.processor.RecorderWarner
-import net.casual.arcade.commands.*
+import net.casual.arcade.commands.CommandTree
+import net.casual.arcade.commands.utils.*
 import net.casual.arcade.commands.arguments.ChunkPosArgument
 import net.casual.arcade.commands.arguments.EnumArgument
 import net.casual.arcade.replay.io.FlashbackIO
@@ -30,10 +28,15 @@ import net.casual.arcade.utils.component.link
 import net.casual.arcade.utils.component.yellow
 import net.minecraft.commands.CommandBuildContext
 import net.minecraft.commands.CommandSourceStack
-import net.minecraft.commands.SharedSuggestionProvider
+import net.minecraft.commands.arguments.BooleanArgument
 import net.minecraft.commands.arguments.DimensionArgument
 import net.minecraft.commands.arguments.EntityArgument
+import net.minecraft.commands.arguments.IntegerArgument
+import net.minecraft.commands.arguments.StringArgument
+import net.minecraft.commands.suggestions.SuggestionContext
+import net.minecraft.commands.suggestions.SuggestionProviders
 import net.minecraft.network.chat.Component
+import net.minecraft.server.MinecraftServer
 import net.minecraft.server.level.ServerLevel
 import net.minecraft.server.permissions.PermissionLevel
 import java.net.URLEncoder
@@ -62,7 +65,7 @@ object ReplayCommand: CommandTree<CommandSourceStack> {
                                         argument("dimension", DimensionArgument.dimension()) {
                                             executes { startChunkRecorder(it, name = null) }
                                             literal("named") {
-                                                argument("name", StringArgumentType.greedyString()) {
+                                                argument("name", StringArgument.greedyString()) {
                                                     executes(::startChunkRecorder)
                                                 }
                                             }
@@ -75,13 +78,13 @@ object ReplayCommand: CommandTree<CommandSourceStack> {
                     literal("around") {
                         argument("chunk", ChunkPosArgument.position()) {
                             literal("radius") {
-                                argument("radius", IntegerArgumentType.integer(1)) {
+                                argument("radius", IntegerArgument.integer(1)) {
                                     executes { startChunkRecorderAround(it, it.source.level, null) }
                                     literal("in") {
                                         argument("dimension", DimensionArgument.dimension()) {
                                             executes { startChunkRecorderAround(it, name = null) }
                                             literal("named") {
-                                                argument("name", StringArgumentType.greedyString()) {
+                                                argument("name", StringArgument.greedyString()) {
                                                     executes(::startChunkRecorderAround)
                                                 }
                                             }
@@ -97,31 +100,31 @@ object ReplayCommand: CommandTree<CommandSourceStack> {
                 literal("players") {
                     argument("players", EntityArgument.players()) {
                         executes { stopPlayerRecorders(it, save = true) }
-                        argument("save", BoolArgumentType.bool()) {
+                        argument("save", BooleanArgument.bool()) {
                             executes(::stopPlayerRecorders)
                         }
                     }
                 }
                 literal("chunks") {
                     literal("named") {
-                        argument("name", StringArgumentType.string()) {
+                        argument("name", StringArgument.string()) {
                             suggests { _ -> getChunkRecorderNames() }
                             executes { stopChunkRecorder(it, save = true) }
-                            argument("save", BoolArgumentType.bool()) {
+                            argument("save", BooleanArgument.bool()) {
                                 executes(::stopChunkRecorder)
                             }
                         }
                     }
                     literal("all") {
                         executes { stopRecorders(it, ReplayChunkRecorders.recorders(), save = true) }
-                        argument("save", BoolArgumentType.bool()) {
+                        argument("save", BooleanArgument.bool()) {
                             executes { stopRecorders(it, ReplayChunkRecorders.recorders()) }
                         }
                     }
                 }
                 literal("all") {
                     executes { stopRecorders(it, recorders(), save = true) }
-                    argument("save", BoolArgumentType.bool()) {
+                    argument("save", BooleanArgument.bool()) {
                         executes { stopRecorders(it, recorders()) }
                     }
                 }
@@ -143,17 +146,17 @@ object ReplayCommand: CommandTree<CommandSourceStack> {
                     literal("players") {
                         argument("players", EntityArgument.players()) {
                             executes { addMarkerToPlayerRecorder(it, name = null) }
-                            argument("marker", StringArgumentType.string()) {
+                            argument("marker", StringArgument.string()) {
                                 executes(::addMarkerToPlayerRecorder)
                             }
                         }
                     }
                     literal("chunks") {
                         literal("named") {
-                            argument("name", StringArgumentType.string()) {
+                            argument("name", StringArgument.string()) {
                                 suggests { _ -> getChunkRecorderNames() }
                                 executes { addMarkerToChunkRecorder(it, marker = null) }
-                                argument("marker", StringArgumentType.string()) {
+                                argument("marker", StringArgument.string()) {
                                     executes(::addMarkerToChunkRecorder)
                                 }
                             }
@@ -177,9 +180,9 @@ object ReplayCommand: CommandTree<CommandSourceStack> {
         executor: (CommandContext<CommandSourceStack>, RecorderType) -> Int
     ) {
         option<RecorderType, _, _> { type ->
-            argument("name", StringArgumentType.string()) {
+            argument("name", StringArgument.string()) {
                 suggests(type.nameSuggestionProvider)
-                argument("replay", StringArgumentType.string()) {
+                argument("replay", StringArgument.string()) {
                     suggests(type.replaySuggestionProvider)
                     executes { context -> executor.invoke(context, type) }
                 }
@@ -206,7 +209,7 @@ object ReplayCommand: CommandTree<CommandSourceStack> {
     private fun startChunkRecorder(
         context: CommandContext<CommandSourceStack>,
         level: ServerLevel = DimensionArgument.getDimension(context, "dimension"),
-        name: String? = StringArgumentType.getString(context, "name")
+        name: String? = StringArgument.getString(context, "name")
     ): Int {
         val from = ChunkPosArgument.getPosition(context, "from")
         val to = ChunkPosArgument.getPosition(context, "to")
@@ -218,10 +221,10 @@ object ReplayCommand: CommandTree<CommandSourceStack> {
     private fun startChunkRecorderAround(
         context: CommandContext<CommandSourceStack>,
         level: ServerLevel = DimensionArgument.getDimension(context, "dimension"),
-        name: String? = StringArgumentType.getString(context, "name")
+        name: String? = StringArgument.getString(context, "name")
     ): Int {
         val pos = ChunkPosArgument.getPosition(context, "chunk")
-        val radius = IntegerArgumentType.getInteger(context, "radius")
+        val radius = IntegerArgument.getInteger(context, "radius")
 
         val area = ChunkArea.of(level, pos.x, pos.z, radius)
         return this.startChunks(context, area, name)
@@ -246,7 +249,7 @@ object ReplayCommand: CommandTree<CommandSourceStack> {
 
     private fun stopPlayerRecorders(
         context: CommandContext<CommandSourceStack>,
-        save: Boolean = BoolArgumentType.getBool(context, "save")
+        save: Boolean = BooleanArgument.getBool(context, "save")
     ): Int {
         val players = EntityArgument.getPlayers(context, "players")
         var successes = 0
@@ -265,9 +268,9 @@ object ReplayCommand: CommandTree<CommandSourceStack> {
 
     private fun stopChunkRecorder(
         context: CommandContext<CommandSourceStack>,
-        save: Boolean = BoolArgumentType.getBool(context, "save")
+        save: Boolean = BooleanArgument.getBool(context, "save")
     ): Int {
-        val name = StringArgumentType.getString(context, "name")
+        val name = StringArgument.getString(context, "name")
         val recorder = ReplayChunkRecorders.get(name)
             ?: return context.source.fail("No such recorder with name '$name' exists")
         recorder.stop(save)
@@ -277,7 +280,7 @@ object ReplayCommand: CommandTree<CommandSourceStack> {
     private fun stopRecorders(
         context: CommandContext<CommandSourceStack>,
         recorders: Iterable<ReplayRecorder>,
-        save: Boolean = BoolArgumentType.getBool(context, "save"),
+        save: Boolean = BooleanArgument.getBool(context, "save"),
     ): Int {
         for (recorder in recorders) {
             recorder.stop(save)
@@ -324,8 +327,8 @@ object ReplayCommand: CommandTree<CommandSourceStack> {
             return context.source.fail("Cannot view replay while recording, please stop your player recording before viewing!")
         }
 
-        val name = StringArgumentType.getString(context, "name")
-        val replay = StringArgumentType.getString(context, "replay")
+        val name = StringArgument.getString(context, "name")
+        val replay = StringArgument.getString(context, "replay")
         val directory = when (type) {
             RecorderType.Players -> ServerReplay.config.playerRecordingPath.resolve(name)
             RecorderType.Chunks -> ServerReplay.config.chunkRecordingPath.resolve(name)
@@ -351,8 +354,8 @@ object ReplayCommand: CommandTree<CommandSourceStack> {
             return context.source.fail("Downloading replays is disabled, you must enable it in the config")
         }
 
-        val name = StringArgumentType.getString(context, "name")
-        val replay = StringArgumentType.getString(context, "replay")
+        val name = StringArgument.getString(context, "name")
+        val replay = StringArgument.getString(context, "replay")
         val root = when (type) {
             RecorderType.Players -> "player/${URLEncoder.encode(name, StandardCharsets.UTF_8)}"
             RecorderType.Chunks -> "chunk/${URLEncoder.encode(name, StandardCharsets.UTF_8)}"
@@ -373,7 +376,7 @@ object ReplayCommand: CommandTree<CommandSourceStack> {
 
     private fun addMarkerToPlayerRecorder(
         context: CommandContext<CommandSourceStack>,
-        name: String? = StringArgumentType.getString(context, "marker")
+        name: String? = StringArgument.getString(context, "marker")
     ): Int {
         val players = EntityArgument.getPlayers(context, "players")
         val recorders = players.flatMap(ReplayPlayerRecorders::get)
@@ -382,9 +385,9 @@ object ReplayCommand: CommandTree<CommandSourceStack> {
 
     private fun addMarkerToChunkRecorder(
         context: CommandContext<CommandSourceStack>,
-        marker: String? = StringArgumentType.getString(context, "marker")
+        marker: String? = StringArgument.getString(context, "marker")
     ): Int {
-        val name = StringArgumentType.getString(context, "name")
+        val name = StringArgument.getString(context, "name")
         return this.addMarker(context, marker, listOfNotNull(ReplayChunkRecorders.get(name)))
     }
 
@@ -434,48 +437,54 @@ object ReplayCommand: CommandTree<CommandSourceStack> {
 
     @Suppress("UNUSED_PARAMETER")
     private fun suggestSavedPlayerName(
-        context: CommandContext<CommandSourceStack>,
+        server: MinecraftServer,
+        context: CommandContext<out SuggestionContext>,
         builder: SuggestionsBuilder
     ): CompletableFuture<Suggestions> {
         val names = ServerReplay.config.playerRecordingPath.streamDirectoryEntriesOrEmpty()
             .filter { it.isDirectory() }
             .map { "\"${it.name}\"" }
-        return SharedSuggestionProvider.suggest(names, builder)
+        return SuggestionContext.suggest(names, builder)
     }
 
     @Suppress("UNUSED_PARAMETER")
     private fun suggestSavedChunkArea(
-        context: CommandContext<CommandSourceStack>,
+        server: MinecraftServer,
+        context: CommandContext<out SuggestionContext>,
         builder: SuggestionsBuilder
     ): CompletableFuture<Suggestions> {
         val names = ServerReplay.config.chunkRecordingPath.streamDirectoryEntriesOrEmpty()
             .filter { it.isDirectory() }
             .map { "\"${it.name}\"" }
-        return SharedSuggestionProvider.suggest(names, builder)
+        return SuggestionContext.suggest(names, builder)
     }
 
+    @Suppress("UNUSED_PARAMETER")
     private fun suggestSavedPlayerReplayName(
-        context: CommandContext<CommandSourceStack>,
+        server: MinecraftServer,
+        context: CommandContext<out SuggestionContext>,
         builder: SuggestionsBuilder
     ): CompletableFuture<Suggestions> {
-        val name = StringArgumentType.getString(context, "name")
+        val name = StringArgument.getString(context, "name")
         val playerPath = ServerReplay.config.playerRecordingPath.resolve(name)
         val names = playerPath.streamDirectoryEntriesOrEmpty()
             .filter(this::isReplayFile)
             .map { "\"${it.nameWithoutExtension}\"" }
-        return SharedSuggestionProvider.suggest(names, builder)
+        return SuggestionContext.suggest(names, builder)
     }
 
+    @Suppress("UNUSED_PARAMETER")
     private fun suggestSavedChunkReplayName(
-        context: CommandContext<CommandSourceStack>,
+        server: MinecraftServer,
+        context: CommandContext<out SuggestionContext>,
         builder: SuggestionsBuilder
     ): CompletableFuture<Suggestions> {
-        val areaName = StringArgumentType.getString(context, "name")
+        val areaName = StringArgument.getString(context, "name")
         val chunkPath = ServerReplay.config.chunkRecordingPath.resolve(areaName)
         val names = chunkPath.streamDirectoryEntriesOrEmpty()
             .filter(this::isReplayFile)
             .map { "\"${it.nameWithoutExtension}\"" }
-        return SharedSuggestionProvider.suggest(names, builder)
+        return SuggestionContext.suggest(names, builder)
     }
 
     private fun isReplayFile(path: Path): Boolean {
@@ -490,7 +499,13 @@ object ReplayCommand: CommandTree<CommandSourceStack> {
         val nameSuggestionProvider: SuggestionProvider<CommandSourceStack>,
         val replaySuggestionProvider: SuggestionProvider<CommandSourceStack>
     ) {
-        Players(::suggestSavedPlayerName, ::suggestSavedPlayerReplayName),
-        Chunks(::suggestSavedChunkArea, ::suggestSavedChunkReplayName);
+        Players(
+            SuggestionProviders.serverOnly(::suggestSavedPlayerName),
+            SuggestionProviders.serverOnly(::suggestSavedPlayerReplayName)
+        ),
+        Chunks(
+            SuggestionProviders.serverOnly(::suggestSavedChunkArea),
+            SuggestionProviders.serverOnly(::suggestSavedChunkReplayName)
+        );
     }
 }

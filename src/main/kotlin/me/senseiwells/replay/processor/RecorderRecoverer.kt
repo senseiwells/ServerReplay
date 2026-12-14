@@ -86,7 +86,7 @@ object RecorderRecoverer {
         }
         ServerReplay.logger.warn("Waiting for recordings to be recovered, please do NOT kill the server")
         runBlocking {
-            for ((path, job) in recovering) {
+            for ([path, job] in recovering) {
                 job.join()
                 recordings.remove(path)
             }

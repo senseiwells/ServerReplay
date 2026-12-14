@@ -3,7 +3,7 @@ minecraft     = "26.4"
 fabric-loader = "0.20.1"
 fabric-api    = "0.169.4+26.4.1"
 fabric-kotlin = "1.14.4+kotlin.2.5.0"
-arcade        = "0.15.0-beta.11+26.4"
+arcade        = "0.15.0-beta.12+26.4"
 simple-config = "1.0.1"
 
 # Plugins

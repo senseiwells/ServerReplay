@@ -6,7 +6,7 @@ import me.senseiwells.replay.commands.ReplayCommand
 import me.senseiwells.replay.config.ReplayConfig
 import me.senseiwells.replay.http.ReplayDownloaderInterceptor
 import me.senseiwells.replay.processor.*
-import net.casual.arcade.commands.register
+import net.casual.arcade.commands.utils.register
 import net.casual.arcade.events.GlobalEventHandler
 import net.casual.arcade.events.server.ServerRegisterCommandEvent
 import net.casual.arcade.events.utils.register

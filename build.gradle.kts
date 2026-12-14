@@ -20,7 +20,7 @@ repositories {
     mavenCentral()
 }
 
-val modVersion = "3.6.0"
+val modVersion = "3.7.0"
 val releaseVersion = "${modVersion}+${libs.versions.minecraft.get()}"
 version = releaseVersion
 group = "me.senseiwells"
@@ -70,7 +70,8 @@ tasks {
         file = jar.get().archiveFile
         changelog.set(
             """
-            - (Re-)added ReplayMod support
+            - Update to 26.4
+            - Temporarily remove ReplayMod support while it updates
             """.trimIndent()
         )
         type = BETA

@@ -1,15 +1,15 @@
 [versions]
-minecraft     = "26.3"
-fabric-loader = "0.19.5"
-fabric-api    = "0.160.2+26.3"
-fabric-kotlin = "1.13.12+kotlin.2.4.0"
-arcade        = "0.14.0-beta.22+26.3"
+minecraft     = "26.4"
+fabric-loader = "0.20.1"
+fabric-api    = "0.169.4+26.4.1"
+fabric-kotlin = "1.14.4+kotlin.2.5.0"
+arcade        = "0.15.0-beta.11+26.4"
 simple-config = "1.0.1"
 
 # Plugins
-fabric-loom   = "1.17-SNAPSHOT"
-mod-publish   = "2.2.0"
-joystick      = "1.0.3"
+fabric-loom   = "1.20-SNAPSHOT"
+mod-publish   = "2.2.1"
+joystick      = "1.0.6"
 
 [libraries]
 minecraft     = { module = "com.mojang:minecraft"                , version.ref = "minecraft" }

@@ -14,13 +14,12 @@ plugins {
 
 repositories {
     mavenLocal()
-    maven("https://maven.supersanta.me/snapshots")
     maven("https://maven.parchmentmc.org/")
     maven("https://jitpack.io")
     mavenCentral()
 }
 
-val modVersion = "3.7.0"
+val modVersion = "3.7.1"
 val releaseVersion = "${modVersion}+${libs.versions.minecraft.get()}"
 version = releaseVersion
 group = "me.senseiwells"
@@ -70,8 +69,7 @@ tasks {
         file = jar.get().archiveFile
         changelog.set(
             """
-            - Update to 26.4
-            - Temporarily remove ReplayMod support while it updates
+            - Fix a memory leak in singleplayer (thanks Inkarro)
             """.trimIndent()
         )
         type = BETA

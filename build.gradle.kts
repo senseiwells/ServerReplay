@@ -14,6 +14,7 @@ plugins {
 
 repositories {
     mavenLocal()
+    maven("https://maven.casualchampionships.net/snapshots")
     maven("https://maven.parchmentmc.org/")
     maven("https://jitpack.io")
     mavenCentral()

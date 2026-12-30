@@ -41,7 +41,8 @@ object RecorderRecoverer {
     private val recovering = ArrayList<Pair<Path, Job>>()
 
     internal fun registerEvents() {
-        GlobalEventHandler.Server.register<ServerStartEvent> {
+        // We want to recover replays *before* any have the chance to even start
+        GlobalEventHandler.Server.register<ServerStartEvent>(priority = -10_000) {
             this.tryRecoverReplays()
         }
         GlobalEventHandler.Server.register<ServerStopEvent>(phase = ServerStopEvent.PHASE_POST) {
